@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Dashboard - User Management</title>
+    <link rel="stylesheet" href="admin.css">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+</head>
+<body>
+    <div class="admin-container">
+        <!-- Login Screen -->
+        <div id="loginScreen" class="login-screen">
+            <div class="login-card card">
+                <h1>Admin Login</h1>
+                <form id="loginForm">
+                    <div class="input-group">
+                        <input type="email" id="adminEmail" placeholder="Email" required>
+                    </div>
+                    <div class="input-group">
+                        <input type="password" id="adminPassword" placeholder="Password" required>
+                    </div>
+                    <div id="loginError" class="error-message"></div>
+                    <button type="submit" class="btn primary">Login</button>
+                </form>
+            </div>
+        </div>
+
+        <!-- Admin Dashboard -->
+        <div id="adminDashboard" class="admin-dashboard hidden">
+            <!-- Sidebar -->
+            <div class="sidebar">
+                <div class="sidebar-header">
+                    <h2>Admin Panel</h2>
+                </div>
+                <nav class="sidebar-nav">
+                    <a href="#" class="nav-item active" data-view="dashboard">
+                        <span>📊</span> Dashboard
+                    </a>
+                    <a href="#" class="nav-item" data-view="users">
+                        <span>👥</span> Users
+                    </a>
+                    <a href="#" class="nav-item" data-view="map">
+                        <span>🗺️</span> Map View
+                    </a>
+                    <a href="#" class="nav-item" data-view="settings">
+                        <span>⚙️</span> Settings
+                    </a>
+                </nav>
+                <div class="sidebar-footer">
+                    <button id="logoutBtn" class="btn secondary">Logout</button>
+                </div>
+            </div>
+
+            <!-- Main Content -->
+            <div class="main-content">
+                <!-- Header -->
+                <header class="content-header">
+                    <h1 id="pageTitle">Dashboard</h1>
+                    <div class="header-actions">
+                        <button id="refreshBtn" class="btn icon-btn">🔄</button>
+                        <button id="exportBtn" class="btn secondary">Export CSV</button>
+                    </div>
+                </header>
+
+                <!-- Stats Cards -->
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <div class="stat-icon">👥</div>
+                        <div class="stat-info">
+                            <h3>Total Users</h3>
+                            <p id="totalUsers">0</p>
+                        </div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-icon">📍</div>
+                        <div class="stat-info">
+                            <h3>Location Enabled</h3>
+                            <p id="locationEnabled">0</p>
+                        </div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-icon">🔄</div>
+                        <div class="stat-info">
+                            <h3>Live Tracking</h3>
+                            <p id="liveTracking">0</p>
+                        </div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-icon">📱</div>
+                        <div class="stat-info">
+                            <h3>Active Today</h3>
+                            <p id="activeToday">0</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Filters -->
+                <div class="filters-bar">
+                    <input 
+                        type="text" 
+                        id="searchInput" 
+                        placeholder="Search by username..."
+                        class="search-input"
+                    >
+                    <select id="permissionFilter" class="filter-select">
+                        <option value="all">All Permissions</option>
+                        <option value="granted">Location Granted</option>
+                        <option value="not-granted">Location Not Granted</option>
+                    </select>
+                    <select id="trackingFilter" class="filter-select">
+                        <option value="all">All Tracking</option>
+                        <option value="enabled">Live Tracking On</option>
+                        <option value="disabled">Live Tracking Off</option>
+                    </select>
+                    <select id="sortFilter" class="filter-select">
+                        <option value="createdAt-desc">Newest First</option>
+                        <option value="createdAt-asc">Oldest First</option>
+                        <option value="updatedAt-desc">Recently Updated</option>
+                    </select>
+                </div>
+
+                <!-- Map View -->
+                <div id="mapView" class="map-view hidden">
+                    <div id="userMap" class="map-container"></div>
+                </div>
+
+                <!-- Users Table -->
+                <div id="tableView" class="table-container">
+                    <table class="users-table">
+                        <thead>
+                            <tr>
+                                <th>Username</th>
+                                <th>Created</th>
+                                <th>Location</th>
+                                <th>Live Tracking</th>
+                                <th>City/Country</th>
+                                <th>Last Updated</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="usersTableBody">
+                            <tr>
+                                <td colspan="7" class="loading-row">Loading users...</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- Pagination -->
+                <div class="pagination">
+                    <button id="prevPage" class="btn secondary" disabled>Previous</button>
+                    <span id="pageInfo">Page 1 of 1</span>
+                    <button id="nextPage" class="btn secondary" disabled>Next</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- User Details Modal -->
+    <div id="userModal" class="modal-overlay hidden">
+        <div class="modal-content card">
+            <div class="modal-header">
+                <h2>User Details</h2>
+                <button class="close-btn" onclick="closeUserModal()">&times;</button>
+            </div>
+            <div id="userDetails" class="user-details">
+                <!-- User details will be populated here -->
+            </div>
+            <div id="detailMap" class="map-container detail-map"></div>
+            <div class="modal-actions">
+                <button id="deleteUserBtn" class="btn danger">Delete User</button>
+                <button class="btn secondary" onclick="closeUserModal()">Close</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Firebase SDKs -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
+        import { getFirestore } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
+        import { getAuth } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
+        
+        const firebaseConfig = {
+            apiKey: "AIzaSyBAfl8aAGSsW3pdHnK1-Xecre7qurAvSBg",
+            authDomain: "location-f4b7a.firebaseapp.com",
+            projectId: "location-f4b7a",
+            storageBucket: "location-f4b7a.firebasestorage.app",
+            messagingSenderId: "38478016230",
+            appId: "1:38478016230:web:31ea5bc077de515ec99527",
+            measurementId: "G-N71S0BGKJR"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const db = getFirestore(app);
+        const auth = getAuth(app);
+
+        window.db = db;
+        window.auth = auth;
+    </script>
+    <script src="admin.js" type="module"></script>
+</body>
+</html>
